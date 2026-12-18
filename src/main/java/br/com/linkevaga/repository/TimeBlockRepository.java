@@ -8,4 +8,5 @@ import java.util.UUID;
 
 public interface TimeBlockRepository extends JpaRepository<TimeBlock, UUID> {
     List<TimeBlock> findByProfessionalIdAndBlockDate(UUID professionalId, LocalDate blockDate);
+    List<TimeBlock> findByProfessionalIdAndBlockDateGreaterThanEqualOrderByBlockDateAsc(UUID professionalId, LocalDate fromDate);
 }

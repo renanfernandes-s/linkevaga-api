@@ -27,12 +27,11 @@ public class BookingService {
     private final AppointmentRepository appointmentRepository;
 
     public BookingService(
-        ProfessionalRepository professionalRepository,
-        ServiceItemRepository serviceItemRepository,
-        WorkingHourRepository workingHourRepository,
-        TimeBlockRepository timeBlockRepository,
-        AppointmentRepository appointmentRepository
-    ) {
+            ProfessionalRepository professionalRepository,
+            ServiceItemRepository serviceItemRepository,
+            WorkingHourRepository workingHourRepository,
+            TimeBlockRepository timeBlockRepository,
+            AppointmentRepository appointmentRepository) {
         this.professionalRepository = professionalRepository;
         this.serviceItemRepository = serviceItemRepository;
         this.workingHourRepository = workingHourRepository;
@@ -43,18 +42,18 @@ public class BookingService {
     @Transactional(readOnly = true)
     public ProfessionalProfileResponse getPublicProfile(String slug) {
         Professional prof = professionalRepository.findBySlug(slug)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
 
         List<ServiceItemResponse> services = serviceItemRepository
-            .findByProfessionalIdAndActiveTrueOrderByPriceCentsAsc(prof.getId())
-            .stream()
-            .map(s -> new ServiceItemResponse(s.getId(), s.getName(), s.getDescription(), s.getDurationMinutes(), s.getPriceCents()))
-            .toList();
+                .findByProfessionalIdAndActiveTrueOrderByPriceCentsAsc(prof.getId())
+                .stream()
+                .map(s -> new ServiceItemResponse(s.getId(), s.getCategory(), s.getName(), s.getDescription(),
+                        s.getDurationMinutes(), s.getPriceCents()))
+                .toList();
 
         return new ProfessionalProfileResponse(
-            prof.getId(), prof.getName(), prof.getSlug(), prof.getRoleTitle(),
-            prof.getBio(), prof.getAvatarUrl(), prof.getPhone(), services
-        );
+                prof.getId(), prof.getName(), prof.getSlug(), prof.getRoleTitle(),
+                prof.getBio(), prof.getAvatarUrl(), prof.getPhone(), services);
     }
 
     @Transactional(readOnly = true)
@@ -64,17 +63,17 @@ public class BookingService {
         }
 
         Professional prof = professionalRepository.findBySlug(slug)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
 
         ServiceItem service = serviceItemRepository.findById(serviceId)
-            .filter(s -> s.getProfessional().getId().equals(prof.getId()) && s.getActive())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço não encontrado"));
+                .filter(s -> s.getProfessional().getId().equals(prof.getId()) && s.getActive())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço não encontrado"));
 
         short dayOfWeek = (short) (date.getDayOfWeek().getValue() % 7);
 
         WorkingHour wh = workingHourRepository
-            .findByProfessionalIdAndDayOfWeekAndActiveTrue(prof.getId(), dayOfWeek)
-            .orElse(null);
+                .findByProfessionalIdAndDayOfWeekAndActiveTrue(prof.getId(), dayOfWeek)
+                .orElse(null);
 
         if (wh == null) {
             return List.of();
@@ -87,9 +86,8 @@ public class BookingService {
         }
 
         List<Appointment> existingAppointments = appointmentRepository
-            .findByProfessionalIdAndAppointmentDateAndStatusNotOrderByStartTimeAsc(
-                prof.getId(), date, AppointmentStatus.CANCELLED
-            );
+                .findByProfessionalIdAndAppointmentDateAndStatusNotOrderByStartTimeAsc(
+                        prof.getId(), date, AppointmentStatus.CANCELLED);
 
         List<LocalTime> availableSlots = new ArrayList<>();
         LocalTime cursor = wh.getStartTime();
@@ -102,11 +100,11 @@ public class BookingService {
 
             boolean isPastToday = date.equals(LocalDate.now()) && !slotStart.isAfter(nowTime);
             boolean overlapsBreak = wh.getBreakStart() != null && wh.getBreakEnd() != null
-                && overlaps(slotStart, slotEnd, wh.getBreakStart(), wh.getBreakEnd());
+                    && overlaps(slotStart, slotEnd, wh.getBreakStart(), wh.getBreakEnd());
             boolean overlapsBlock = blocks.stream()
-                .anyMatch(b -> overlaps(slotStart, slotEnd, b.getStartTime(), b.getEndTime()));
+                    .anyMatch(b -> overlaps(slotStart, slotEnd, b.getStartTime(), b.getEndTime()));
             boolean overlapsAppointment = existingAppointments.stream()
-                .anyMatch(a -> overlaps(slotStart, slotEnd, a.getStartTime(), a.getEndTime()));
+                    .anyMatch(a -> overlaps(slotStart, slotEnd, a.getStartTime(), a.getEndTime()));
 
             if (!isPastToday && !overlapsBreak && !overlapsBlock && !overlapsAppointment) {
                 availableSlots.add(slotStart);
@@ -121,11 +119,11 @@ public class BookingService {
     @Transactional
     public AppointmentResponse createAppointment(String slug, CreateAppointmentRequest req) {
         Professional prof = professionalRepository.findBySlug(slug)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profissional não encontrada"));
 
         ServiceItem service = serviceItemRepository.findById(req.serviceId())
-            .filter(s -> s.getProfessional().getId().equals(prof.getId()) && s.getActive())
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço inválido"));
+                .filter(s -> s.getProfessional().getId().equals(prof.getId()) && s.getActive())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço inválido"));
 
         List<LocalTime> validSlots = getAvailableSlots(slug, req.appointmentDate(), service.getId());
         if (!validSlots.contains(req.startTime())) {
@@ -146,11 +144,10 @@ public class BookingService {
         Appointment saved = appointmentRepository.save(appointment);
 
         return new AppointmentResponse(
-            saved.getId(), service.getName(), service.getPriceCents(),
-            saved.getClientName(), saved.getClientPhone(),
-            saved.getAppointmentDate(), saved.getStartTime(), saved.getEndTime(),
-            saved.getStatus(), saved.getNotes()
-        );
+                saved.getId(), service.getName(), service.getPriceCents(),
+                saved.getClientName(), saved.getClientPhone(),
+                saved.getAppointmentDate(), saved.getStartTime(), saved.getEndTime(),
+                saved.getStatus(), saved.getNotes());
     }
 
     private boolean overlaps(LocalTime startA, LocalTime endA, LocalTime startB, LocalTime endB) {

@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record ServiceItemResponse(
     UUID id,
+    String category,
     String name,
     String description,
     Integer durationMinutes,

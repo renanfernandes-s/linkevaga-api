@@ -7,4 +7,5 @@ import java.util.UUID;
 
 public interface ServiceItemRepository extends JpaRepository<ServiceItem, UUID> {
     List<ServiceItem> findByProfessionalIdAndActiveTrueOrderByPriceCentsAsc(UUID professionalId);
+    List<ServiceItem> findByProfessionalIdOrderByActiveDescCategoryAscNameAsc(UUID professionalId);
 }
